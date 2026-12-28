@@ -107,7 +107,7 @@ export async function runSession(core: SharedCore, opts: RunOptions): Promise<nu
         await player.init();
         const loader = new MpvMediaLoader(ipc, player, {
             localFile: opts.file,
-            streamUrl: itemId => `${opts.baseUrl}/Videos/${encodeURIComponent(itemId)}/stream?static=true&api_key=${encodeURIComponent(opts.token)}`,
+            streamUrl: itemId => `${opts.baseUrl}/Videos/${encodeURIComponent(itemId)}/stream?static=true&ApiKey=${encodeURIComponent(opts.token)}`,
             onLoaded: (_req, path) => log.info('loaded', path === opts.file ? 'local file' : 'server stream')
         });
 

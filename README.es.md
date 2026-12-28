@@ -127,7 +127,7 @@ mpv  <── IPC JSON ──>  MpvSyncPlayer / MpvMediaLoader  ──>  HybridSy
 
 - El token de acceso se guarda en JSON sin cifrar con modo 600; quien pueda leer ese archivo puede
   usar tu cuenta de Jellyfin. `syncplay-mpv logout` lo revoca.
-- Para los streams del servidor, mpv recibe una URL con `api_key=<token>`; puede aparecer en los logs de mpv.
+- Para los streams del servidor, mpv recibe una URL con `ApiKey=<token>`; puede aparecer en los logs de mpv.
 - El socket IPC de mpv se crea en `$XDG_RUNTIME_DIR` (o en la carpeta temporal) y se borra cuando mpv termina.
 
 ## Idiomas
