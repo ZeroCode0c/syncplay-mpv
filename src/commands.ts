@@ -181,7 +181,7 @@ async function dispatch(args: ParsedArgs, deps: CliDeps, env: NodeJS.ProcessEnv,
             const { server, token } = requireLogin(cfg);
             const deviceId = await ensureDeviceId(env);
             return runSession(deps.core, {
-                baseUrl: server, token, device: device(deviceId, false), file: args.file, guest: false,
+                baseUrl: server, token, userName: cfg.userName, device: device(deviceId, false), file: args.file, guest: false,
                 mpvArgs: g.mpvArgs, mpvBin: g.mpvBin ?? env.SYNCPLAY_MPV_BIN, verbose: g.verbose,
                 enter: async api => {
                     if (args.cmd === 'create') {
@@ -212,7 +212,7 @@ async function dispatch(args: ParsedArgs, deps: CliDeps, env: NodeJS.ProcessEnv,
             const redeemed = await deps.redeemInvite(baseUrl, inviteToken, name, dev);
             err(`${t('join.redeemed', { name: redeemed.UserName, expires: redeemed.ExpiresAt })}\n`);
             return runSession(deps.core, {
-                baseUrl, token: redeemed.AccessToken, device: dev, file: args.file, guest: true,
+                baseUrl, token: redeemed.AccessToken, userName: redeemed.UserName, device: dev, file: args.file, guest: true,
                 mpvArgs: g.mpvArgs, mpvBin: g.mpvBin ?? env.SYNCPLAY_MPV_BIN, verbose: g.verbose,
                 enter: api => api.joinGroup(redeemed.GroupId)
             });

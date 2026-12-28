@@ -14,6 +14,8 @@ import { TICKS_PER_MS } from './version.ts';
 
 export interface TransportFactoryOptions {
     baseUrl: string; accessToken: string; deviceId: string; deviceName: string; client: string; version: string;
+    /** Own user name; lets the transport find its session id from HybridState when GET Sessions is forbidden (guests). */
+    userName?: string;
 }
 
 /** A Transport that may need explicit connect/close (FetchTransport). */
@@ -30,6 +32,7 @@ export interface SharedCore {
 export interface RunOptions {
     baseUrl: string;
     token: string;
+    userName?: string;
     device: DeviceInfo;
     file?: string;
     guest: boolean;
@@ -110,7 +113,8 @@ export async function runSession(core: SharedCore, opts: RunOptions): Promise<nu
 
         transport = core.createTransport({
             baseUrl: opts.baseUrl, accessToken: opts.token, deviceId: opts.device.deviceId,
-            deviceName: opts.device.deviceName, client: opts.device.client, version: opts.device.version
+            deviceName: opts.device.deviceName, client: opts.device.client, version: opts.device.version,
+            userName: opts.userName
         });
         await transport.connect?.();
 

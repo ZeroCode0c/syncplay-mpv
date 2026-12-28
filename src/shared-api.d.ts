@@ -16,8 +16,9 @@ declare module '@syncplay/shared/transport/FetchTransport' {
     import type { Transport } from '@syncplay/shared/contracts';
     export interface FetchTransportOptions {
         baseUrl: string; accessToken: string; deviceId: string; deviceName: string; client: string; version: string;
+        userName?: string;
     }
-    export const FetchTransport: new (options: FetchTransportOptions) => Transport;
+    export const FetchTransport: new (options: FetchTransportOptions) => Transport & { connect(): Promise<void>; close(): void };
 }
 
 declare module '@syncplay/shared/transport/invite' {
