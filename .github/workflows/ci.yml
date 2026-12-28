@@ -9,12 +9,18 @@ permissions:
   contents: read
 
 jobs:
-  # Unit tests use fakes for the shared core, so they run without jellyfin-web.
-  # The typecheck falls back to src/shared-api.d.ts when the shared core is absent.
+  # Unit tests use fakes for the shared core; the typecheck needs its contracts, so the shared
+  # core of the jellyfin-web fork is checked out next to the repository (only that folder).
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check out the shared core
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse \
+            --branch "${{ vars.JELLYFIN_WEB_REF || 'hybrid-syncplay' }}" \
+            "https://github.com/${{ vars.JELLYFIN_WEB_REPO || 'ZeroCode0c/jellyfin-web' }}.git" ../jellyfin-web
+          git -C ../jellyfin-web sparse-checkout set src/plugins/syncPlay/shared
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -35,11 +41,9 @@ jobs:
       - run: npm ci
       - run: make it
 
-  # Bundles against the shared core of the jellyfin-web fork. Enabled when the repository
-  # variable JELLYFIN_WEB_REPO (e.g. "<owner>/jellyfin-web") is set; JELLYFIN_WEB_REF
-  # selects the branch (default hybrid-syncplay).
+  # Bundles against the shared core of the jellyfin-web fork. JELLYFIN_WEB_REPO and
+  # JELLYFIN_WEB_REF (repository variables) select another fork or branch.
   bundle:
-    if: ${{ vars.JELLYFIN_WEB_REPO != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +51,7 @@ jobs:
         run: |
           git clone --depth 1 --filter=blob:none --sparse \
             --branch "${{ vars.JELLYFIN_WEB_REF || 'hybrid-syncplay' }}" \
-            "https://github.com/${{ vars.JELLYFIN_WEB_REPO }}.git" ../jellyfin-web
+            "https://github.com/${{ vars.JELLYFIN_WEB_REPO || 'ZeroCode0c/jellyfin-web' }}.git" ../jellyfin-web
           git -C ../jellyfin-web sparse-checkout set src/plugins/syncPlay/shared
       - uses: actions/setup-node@v4
         with:
