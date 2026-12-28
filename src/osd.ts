@@ -61,11 +61,15 @@ export function attachOsd(session: SessionEvents, sink: OsdSink): () => void {
             const key = `${l.SessionId}:${l.Epoch}`;
             if (key === lastLeaderKey) return;
             lastLeaderKey = key;
+            // No leader yet (nobody eligible): nothing useful to show.
+            if (!l.SessionId) return;
             sink.notify(l.SessionId === sink.selfSessionId()
                 ? t('osd.leader_self', { reason: l.Reason })
                 : t('osd.leader', { name: l.UserName, reason: l.Reason }));
         }),
-        session.on('syncAction', a => sink.notify(t('osd.sync_action', { action: a }), 1500)),
+        session.on('syncAction', a => {
+            if (a !== 'None') sink.notify(t('osd.sync_action', { action: a }), 1500);
+        }),
         session.on('source', s => {
             const key = `${s.PlaylistItemId}:${s.Status}:${s.OffsetTicks}:${s.Scale}`;
             if (key === lastSourceKey) return;
