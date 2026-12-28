@@ -159,3 +159,13 @@ test('paused-for-cache maps to waiting/buffering', async () => {
     await tick();
     assert.deepEqual(events.slice(-2), ['waiting', 'playing']);
 });
+
+test('a seek while playing ends with playing after seeked (clears buffering reports)', async () => {
+    const { player, events } = await setup();
+    await player.play();
+    await tick();
+    events.length = 0;
+    await player.seek(3000);
+    await tick();
+    assert.deepEqual(events, ['waiting', 'seeked', 'playing']);
+});

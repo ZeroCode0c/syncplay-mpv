@@ -264,6 +264,8 @@ export class MpvSyncPlayer implements SyncPlayer {
             for (const w of this.seekWaiters.splice(0)) w();
         }
         this.emit('seeked');
+        // Like <video>: playback resuming after a seek-induced 'waiting' is reported as 'playing'.
+        if (!this.paused && !this.pausedForCache && !this.loading) this.emit('playing');
         if (!programmatic && !this.loading && pos !== null) this.user({ type: 'seek', positionMs: pos });
     }
 }
