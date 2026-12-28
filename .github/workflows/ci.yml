@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Unit tests use fakes for the shared core, so they run without jellyfin-web.
+  # The typecheck falls back to src/shared-api.d.ts when the shared core is absent.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: make check
+
+  # Real mpv + ffmpeg (no server involved).
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mpv ffmpeg
+      - run: npm ci
+      - run: make it
+
+  # Bundles against the shared core of the jellyfin-web fork. Enabled when the repository
+  # variable JELLYFIN_WEB_REPO (e.g. "<owner>/jellyfin-web") is set; JELLYFIN_WEB_REF
+  # selects the branch (default hybrid-syncplay).
+  bundle:
+    if: ${{ vars.JELLYFIN_WEB_REPO != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out the shared core
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse \
+            --branch "${{ vars.JELLYFIN_WEB_REF || 'hybrid-syncplay' }}" \
+            "https://github.com/${{ vars.JELLYFIN_WEB_REPO }}.git" ../jellyfin-web
+          git -C ../jellyfin-web sparse-checkout set src/plugins/syncPlay/shared
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: node dist/syncplay-mpv.mjs --version
