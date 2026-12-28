@@ -79,8 +79,14 @@ test('alignment capture decodes the window and returns SPFP1 features', async ()
         computeSpfp1: pcm => new Float32Array(pcm.length / 200).fill(0.5)
     });
     const features = await capture(10_000, 30);
-    assert.deepEqual(seen, [['clip.mkv', 10_000, 30]]);
+    // decodes half a second more and truncates to exactly seconds * 40 features
+    assert.deepEqual(seen, [['clip.mkv', 10_000, 30.5]]);
     assert.equal(features?.length, 1200);
+    const shortDecode = createAlignmentCapture(file, {
+        decodePcm8k: async () => new Float32Array(8000 * 30 - 37), // AAC-style: a few samples short
+        computeSpfp1: pcm => new Float32Array(Math.floor(pcm.length / 200))
+    });
+    assert.equal((await shortDecode(0, 30))?.length, 1199, 'never padded with invented frames');
     const short = createAlignmentCapture(file, { decodePcm8k: async () => new Float32Array(100), computeSpfp1: () => new Float32Array() });
     assert.equal(await short(0, 30), null);
 });

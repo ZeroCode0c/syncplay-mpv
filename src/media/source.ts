@@ -69,14 +69,24 @@ export function createSourceResolver(local: (() => Promise<LocalFileInfo>) | nul
     };
 }
 
-/** captureAlignment for HybridSessionOptions: ffmpeg window decode -> SPFP1 features. */
+/** SPFP1 frame rate (8000 Hz / 200 samples). */
+export const SPFP1_FRAMES_PER_SECOND = 40;
+/** Extra audio decoded past the window: some decoders (AAC) return a few samples short. */
+export const ALIGNMENT_DECODE_PADDING_S = 0.5;
+
+/**
+ * captureAlignment for HybridSessionOptions: ffmpeg window decode -> SPFP1 features.
+ * Decodes `seconds + 0.5` starting exactly at localStartMs (feature frame 0 = localStartMs)
+ * and truncates to `seconds * 40` features.
+ */
 export function createAlignmentCapture(
     file: string,
     deps: { computeSpfp1: ComputeSpfp1; decodePcm8k(file: string, startMs: number, seconds: number): Promise<Float32Array> }
 ): (localStartMs: number, seconds: number) => Promise<number[] | null> {
     return async (localStartMs, seconds) => {
-        const pcm = await deps.decodePcm8k(file, localStartMs, seconds);
+        const pcm = await deps.decodePcm8k(file, localStartMs, seconds + ALIGNMENT_DECODE_PADDING_S);
         if (pcm.length < 8000) return null; // less than a second of audio: nothing to align
-        return Array.from(deps.computeSpfp1(pcm));
+        const features = deps.computeSpfp1(pcm);
+        return Array.from(features.subarray(0, Math.round(seconds * SPFP1_FRAMES_PER_SECOND)));
     };
 }

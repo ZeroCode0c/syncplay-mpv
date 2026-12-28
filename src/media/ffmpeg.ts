@@ -31,7 +31,7 @@ export async function probeDurationMs(file: string, bin = process.env.SYNCPLAY_M
     }
 }
 
-/** Decodes [startMs, startMs + seconds) of the first audio stream to mono float32 PCM at 8000 Hz. */
+/** Decodes [startMs, startMs + seconds) of ffmpeg's default audio stream (no -map, like the server) to mono float32 PCM at 8000 Hz. */
 export async function decodePcm8k(file: string, startMs: number, seconds: number, bin = process.env.SYNCPLAY_MPV_FFMPEG ?? 'ffmpeg'): Promise<Float32Array> {
     const buf = await run(bin, [
         '-nostdin', '-v', 'error',
