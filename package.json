@@ -1,0 +1,29 @@
+{
+  "name": "syncplay-mpv",
+  "version": "0.1.0",
+  "description": "mpv client for Hybrid SyncPlay groups on a Jellyfin fork: bring your own file, join as a guest, elected timing leader",
+  "type": "module",
+  "license": "MIT",
+  "author": "ZeroCode0c",
+  "bin": {
+    "syncplay-mpv": "dist/syncplay-mpv.mjs"
+  },
+  "files": [
+    "dist/",
+    "i18n/"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test --test-reporter=spec \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}
