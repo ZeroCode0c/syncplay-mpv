@@ -20,11 +20,13 @@ link, and the member that can hold sync best becomes the timing reference.**
   seeking in mpv pauses or seeks the whole group.
 
 > [!WARNING]
-> **Not verified end to end yet.** This client needs a Jellyfin server and jellyfin-web built from
-> the Hybrid SyncPlay fork; it does nothing with a stock Jellyfin server. The parts that run here
-> (mpv control, user action detection, file hashing, audio decoding, CLI, translations) are covered
-> by unit tests and by an integration test against a real mpv. A full session against the fork's
-> server (election, sync, guests, alignment) has not been tested yet.
+> **Experimental.** This client needs a Jellyfin server and jellyfin-web built from the Hybrid
+> SyncPlay fork ([server](https://github.com/ZeroCode0c/jellyfin/tree/hybrid-syncplay),
+> [web](https://github.com/ZeroCode0c/jellyfin-web/tree/hybrid-syncplay)); it does nothing with a
+> stock Jellyfin server. It has been tested end to end on one machine against the fork's server:
+> two mpv clients (an account user and an invited guest with a trimmed, re-encoded copy of the file),
+> audio alignment, leader election and failover, pause/seek forwarding, and a browser guest. It has
+> not been tested over the internet, with real films or with more than three members.
 
 ## Requirements
 
@@ -36,8 +38,8 @@ link, and the member that can hold sync best becomes the timing reference.**
 ## Install
 
 ```sh
-git clone <this repository> syncplay-mpv
-git clone --branch hybrid-syncplay <jellyfin-web fork> jellyfin-web   # next to syncplay-mpv
+git clone https://github.com/ZeroCode0c/syncplay-mpv.git
+git clone --branch hybrid-syncplay https://github.com/ZeroCode0c/jellyfin-web.git   # next to syncplay-mpv
 cd syncplay-mpv
 npm ci
 npm run build

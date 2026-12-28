@@ -20,12 +20,14 @@ solo con un enlace, y el miembro que mejor mantiene la sincronía pasa a ser la 
   pequeñas; pausar o saltar en mpv pausa o salta a todo el grupo.
 
 > [!WARNING]
-> **Todavía no está verificado de principio a fin.** Este cliente necesita un servidor Jellyfin y un
-> jellyfin-web compilados desde el fork de Hybrid SyncPlay; con un Jellyfin normal no hace nada. Las
-> partes que se ejecutan aquí (control de mpv, detección de acciones del usuario, hash del archivo,
-> decodificación de audio, CLI, traducciones) están cubiertas por pruebas unitarias y por una prueba
-> de integración contra un mpv real. Una sesión completa contra el servidor del fork (elección,
-> sincronía, invitados, alineación) aún no se ha probado.
+> **Experimental.** Este cliente necesita un servidor Jellyfin y un jellyfin-web compilados desde el
+> fork de Hybrid SyncPlay ([servidor](https://github.com/ZeroCode0c/jellyfin/tree/hybrid-syncplay),
+> [web](https://github.com/ZeroCode0c/jellyfin-web/tree/hybrid-syncplay)); con un Jellyfin normal no
+> hace nada. Se probó de principio a fin en una sola máquina contra el servidor del fork: dos
+> clientes mpv (un usuario con cuenta y un invitado con una copia recortada y recodificada del
+> archivo), alineación por audio, elección y relevo del líder, reenvío de pausas y saltos, y un
+> invitado en el navegador. No se ha probado por internet, con películas reales ni con más de tres
+> miembros.
 
 ## Requisitos
 
@@ -37,8 +39,8 @@ solo con un enlace, y el miembro que mejor mantiene la sincronía pasa a ser la 
 ## Instalación
 
 ```sh
-git clone <este repositorio> syncplay-mpv
-git clone --branch hybrid-syncplay <fork de jellyfin-web> jellyfin-web   # junto a syncplay-mpv
+git clone https://github.com/ZeroCode0c/syncplay-mpv.git
+git clone --branch hybrid-syncplay https://github.com/ZeroCode0c/jellyfin-web.git   # junto a syncplay-mpv
 cd syncplay-mpv
 npm ci
 npm run build
