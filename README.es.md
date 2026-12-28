@@ -1,0 +1,155 @@
+# syncplay-mpv
+
+[English](README.md) · **Español**
+
+![Node.js 24](https://img.shields.io/badge/node-24-339933) ![mpv](https://img.shields.io/badge/player-mpv-691f69) ![Licencia: MIT](https://img.shields.io/badge/license-MIT-blue)
+
+**Ved algo juntos desde mpv: cada miembro reproduce su propia copia del archivo, un invitado se une
+solo con un enlace, y el miembro que mejor mantiene la sincronía pasa a ser la referencia de tiempo.**
+
+`syncplay-mpv` es el cliente mpv de *Hybrid SyncPlay*, un modo que un fork personal de
+[Jellyfin](https://jellyfin.org) añade a SyncPlay (rama `hybrid-syncplay` del servidor y del cliente web).
+
+- **Trae tu propio archivo**: reproduce un archivo local en mpv en lugar del stream del servidor; el
+  servidor comprueba que es el mismo contenido (hash rápido, o alineación de audio si es otra edición).
+- **Invitados sin cuenta**: `syncplay-mpv join <enlace> <archivo>` crea un usuario temporal que solo
+  existe mientras dura la invitación. No se guarda nada en tu equipo.
+- **Líder elegido**: el servidor elige como referencia de tiempo al miembro con mejor conexión y
+  reproductor; los clientes mpv puntúan alto (búsqueda precisa, cambios de velocidad suaves).
+- **Reproductor nativo**: el control de velocidad de mpv (con `scaletempo2`) hace las correcciones
+  pequeñas; pausar o saltar en mpv pausa o salta a todo el grupo.
+
+> [!WARNING]
+> **Todavía no está verificado de principio a fin.** Este cliente necesita un servidor Jellyfin y un
+> jellyfin-web compilados desde el fork de Hybrid SyncPlay; con un Jellyfin normal no hace nada. Las
+> partes que se ejecutan aquí (control de mpv, detección de acciones del usuario, hash del archivo,
+> decodificación de audio, CLI, traducciones) están cubiertas por pruebas unitarias y por una prueba
+> de integración contra un mpv real. Una sesión completa contra el servidor del fork (elección,
+> sincronía, invitados, alineación) aún no se ha probado.
+
+## Requisitos
+
+- Node.js 24
+- mpv (probado con 0.42) y ffmpeg/ffprobe en el `PATH`
+- Un servidor Jellyfin con el fork de Hybrid SyncPlay
+- Para compilar: una copia del fork de jellyfin-web (aporta el núcleo de sincronía compartido)
+
+## Instalación
+
+```sh
+git clone <este repositorio> syncplay-mpv
+git clone --branch hybrid-syncplay <fork de jellyfin-web> jellyfin-web   # junto a syncplay-mpv
+cd syncplay-mpv
+npm ci
+npm run build
+npm link            # opcional: pone syncplay-mpv en tu PATH
+```
+
+La compilación lo junta todo en un único archivo, `dist/syncplay-mpv.mjs`. Si la copia de
+jellyfin-web está en otro sitio, apunta `SYNCPLAY_SHARED_DIR` a su carpeta `src/plugins/syncPlay/shared`.
+
+## Uso
+
+Como invitado (alguien te mandó un enlace de invitación):
+
+```sh
+syncplay-mpv join 'https://media.example.org/web/#/syncplay/join?invite=TOKEN' --name Ana pelicula.mkv
+```
+
+Como usuario del servidor:
+
+```sh
+syncplay-mpv login --server https://media.example.org --user ana
+syncplay-mpv create --hybrid "Noche de cine" --item ID_ITEM --invite pelicula.mkv
+syncplay-mpv invite                       # otro enlace para el último grupo (desde otra terminal)
+syncplay-mpv list
+syncplay-mpv join --group ID_GRUPO        # sin archivo: stream del servidor
+```
+
+| Comando | Qué hace |
+|---|---|
+| `join <enlace> [--name N] <archivo>` | Se une como invitado efímero con tu propio archivo (el archivo es obligatorio). |
+| `login --server URL --user U` | Inicia sesión; la contraseña se pide sin eco o se lee de `SYNCPLAY_MPV_PASSWORD`. |
+| `logout` | Revoca y olvida el token guardado. |
+| `create --hybrid NOMBRE [--item ID] [--invite] [<archivo>]` | Crea un grupo híbrido, opcionalmente pone un elemento en su cola e imprime un enlace de invitación. |
+| `join --group ID [<archivo>]` | Se une a un grupo con tu usuario. |
+| `invite [--group ID] [--expires-minutes N] [--max-uses N]` | Imprime un enlace absoluto de invitado (stdout) para el grupo indicado o el último. |
+| `list` | Lista los grupos de SyncPlay (separados por tabuladores). |
+| `lang [CÓDIGO \| --reset]` | Muestra, cambia u olvida el idioma de la interfaz. |
+
+Opciones de todos los comandos: `--mpv-args "ARGS"` (repetible; lo que va después de `--` también va
+a mpv), `--mpv RUTA`, `-v/--verbose`, `--no-lang-prompt`, `-h/--help`, `-V/--version`.
+
+En mpv, reproducir/pausar y saltar actúan sobre todo el grupo. Teclas extra:
+
+| Tecla | Acción |
+|---|---|
+| `Alt+Izq` / `Alt+Der` | Desfase manual −/+ 100 ms |
+| `Alt+Abajo` / `Alt+Arriba` | Desfase manual −/+ 1 s |
+| `Alt+0` | Quitar el desfase manual |
+| `Alt+s` | Estado del grupo: líder, miembros, estado de la fuente, tu diferencia |
+
+Cuando pulsas reproducir, mpv se queda en pausa hasta que el grupo arranca en un instante común.
+
+## Cómo funciona
+
+```
+mpv  <── IPC JSON ──>  MpvSyncPlayer / MpvMediaLoader  ──>  HybridSyncSession (núcleo compartido)  <── HTTP + WebSocket ──>  Jellyfin (fork)
+```
+
+- `syncplay-mpv` arranca `mpv --idle --input-ipc-server=<socket> --keep-open=yes --af=scaletempo2`
+  más tus argumentos, y observa `time-pos`, `pause`, `paused-for-cache`, `seeking`, `eof-reached`,
+  `duration` y `speed`.
+- `MpvSyncPlayer` implementa el `SyncPlayer` del núcleo. Cuando el núcleo pausa, reproduce o salta,
+  anota el valor que espera que mpv informe durante una ventana corta; un cambio que no coincide es
+  una acción del usuario y se envía al grupo como petición de pausa, reanudación o salto.
+- La lógica de sincronía (sincronización de reloj, corrección de deriva, latidos del líder, avisos de
+  carga y métricas, reintentos de alineación) es el mismo núcleo TypeScript que usa el cliente web,
+  empaquetado desde jellyfin-web.
+- Tu archivo se identifica con SPQH1 (tamaño más los primeros y últimos 64 KiB, leídos directamente
+  del disco) y su duración según ffprobe. Si el servidor necesita alinear otra edición, se decodifica
+  con ffmpeg una ventana de 30 s de audio y se envía como características SPFP1.
+- Los invitados usan un identificador de dispositivo aleatorio nuevo y cierran sesión al salir. Las
+  credenciales de los usuarios viven en `$XDG_CONFIG_HOME/syncplay-mpv/config.json` (modo 600).
+
+## Variables de entorno
+
+| Variable | Uso |
+|---|---|
+| `SYNCPLAY_MPV_LANG` | Idioma de la interfaz para esta ejecución (`en`, `es`). |
+| `SYNCPLAY_MPV_PASSWORD` | Contraseña para `login` (evita la pregunta). |
+| `SYNCPLAY_MPV_BIN` | Binario de mpv (igual que `--mpv`). |
+| `SYNCPLAY_MPV_FFMPEG`, `SYNCPLAY_MPV_FFPROBE` | Binarios de ffmpeg / ffprobe. |
+| `SYNCPLAY_SHARED_DIR` | Solo al compilar: ubicación del núcleo compartido. |
+| `SYNCPLAY_MPV_IT` | Solo en pruebas: `1` ejecuta la prueba de integración. |
+
+## Seguridad
+
+- El token de acceso se guarda en JSON sin cifrar con modo 600; quien pueda leer ese archivo puede
+  usar tu cuenta de Jellyfin. `syncplay-mpv logout` lo revoca.
+- Para los streams del servidor, mpv recibe una URL con `api_key=<token>`; puede aparecer en los logs de mpv.
+- El socket IPC de mpv se crea en `$XDG_RUNTIME_DIR` (o en la carpeta temporal) y se borra cuando mpv termina.
+
+## Idiomas
+
+Inglés y español. El idioma se elige según `SYNCPLAY_MPV_LANG`, luego el guardado
+(`syncplay-mpv lang es`), luego `LC_ALL`/`LC_MESSAGES`/`LANG`, y si no, inglés. En el primer arranque
+interactivo lo pregunta una vez y guarda la respuesta (`--no-lang-prompt` lo evita).
+
+### Añadir un idioma
+
+Copia `i18n/en.json` a `i18n/<código>.json`, traduce los valores, regístralo en `src/i18n.ts` y
+ejecuta `npm test`. Consulta [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Desarrollo
+
+```sh
+npm ci
+make check    # typecheck + pruebas unitarias, sin necesidad de jellyfin-web
+make it       # prueba de integración con un mpv y un ffmpeg reales
+make build
+```
+
+## Licencia
+
+[MIT](LICENSE)
