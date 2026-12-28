@@ -1,4 +1,4 @@
-import type { GroupInfoDto, InviteInfo } from '@syncplay/shared/contracts';
+import type { GroupInfoDto, IdentifyCandidate, IdentifyRequest, InviteInfo } from '@syncplay/shared/contracts';
 
 export interface DeviceInfo {
     client: string;
@@ -90,6 +90,11 @@ export class JellyfinApi {
 
     newHybridGroup(name: string): Promise<void> {
         return this.post('SyncPlay/New', { GroupName: name, Mode: 'Hybrid' });
+    }
+
+    /** Library items a local file may be (hash matches first, then name matches). */
+    identify(request: IdentifyRequest): Promise<IdentifyCandidate[]> {
+        return this.post<IdentifyCandidate[]>('SyncPlay/Hybrid/Identify', request);
     }
 
     setNewQueue(itemIds: string[], startPositionTicks = 0): Promise<void> {

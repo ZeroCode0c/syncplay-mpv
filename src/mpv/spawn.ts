@@ -19,6 +19,21 @@ export function socketPathFor(env: NodeJS.ProcessEnv = process.env): string {
     return path.join(dir, `syncplay-mpv-${process.pid}-${randomBytes(4).toString('hex')}.sock`);
 }
 
+/**
+ * The IPC socket the user asked mpv for (`--input-ipc-server=PATH` or `--input-ipc-server PATH`,
+ * the last one wins as in mpv). The client then talks to mpv on that socket instead of its own:
+ * otherwise the user's option would replace ours and the client could not reach mpv.
+ */
+export function userIpcSocket(userArgs: string[]): string | null {
+    let found: string | null = null;
+    for (let i = 0; i < userArgs.length; i++) {
+        const a = userArgs[i];
+        if (a.startsWith('--input-ipc-server=')) found = a.slice('--input-ipc-server='.length) || null;
+        else if (a === '--input-ipc-server' && i + 1 < userArgs.length) found = userArgs[++i] || null;
+    }
+    return found;
+}
+
 /** Base arguments; user arguments come last so they can override (e.g. --force-window=no). */
 export function mpvArgs(socketPath: string, userArgs: string[], title = 'syncplay-mpv'): string[] {
     return [
@@ -34,7 +49,7 @@ export function mpvArgs(socketPath: string, userArgs: string[], title = 'syncpla
 }
 
 export async function spawnMpv(opts: { bin?: string; args: string[]; verbose?: boolean; socketPath?: string }): Promise<MpvProcess> {
-    const socketPath = opts.socketPath ?? socketPathFor();
+    const socketPath = opts.socketPath ?? userIpcSocket(opts.args) ?? socketPathFor();
     const child = spawn(opts.bin ?? 'mpv', mpvArgs(socketPath, opts.args), {
         stdio: ['ignore', opts.verbose ? 'inherit' : 'ignore', 'inherit']
     });

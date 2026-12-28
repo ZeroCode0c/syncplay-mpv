@@ -5,7 +5,7 @@ import { JellyfinApi, type DeviceInfo } from './api.ts';
 import { cachedOnBattery } from './battery.ts';
 import { t } from './i18n.ts';
 import { decodePcm8k, probeDurationMs } from './media/ffmpeg.ts';
-import { createAlignmentCapture, createSourceResolver, inspectLocalFile, type ComputeSpfp1, type Spqh1 } from './media/source.ts';
+import { createAlignmentCapture, createSourceResolver, inspectLocalFile, type ComputeSpfp1, type LocalFileInfo, type Spqh1 } from './media/source.ts';
 import { MpvMediaLoader } from './mpv/MpvMediaLoader.ts';
 import { MpvSyncPlayer, type UserAction } from './mpv/MpvSyncPlayer.ts';
 import { spawnMpv, type MpvProcess } from './mpv/spawn.ts';
@@ -40,7 +40,8 @@ export interface RunOptions {
     mpvBin?: string;
     verbose: boolean;
     /** Creates or joins the group once the session is listening. */
-    enter(api: JellyfinApi): Promise<void>;
+    /** Joins or creates the group; `local` is the inspected file, when there is one. */
+    enter(api: JellyfinApi, local: LocalFileInfo | null): Promise<void>;
     /** Called once with the group id after GroupJoined. */
     onGroupJoined?(groupId: string, api: JellyfinApi): void | Promise<void>;
 }
@@ -172,7 +173,7 @@ export async function runSession(core: SharedCore, opts: RunOptions): Promise<nu
         await s.start();
         await api.reportCapabilities().catch(e => log.debug('capabilities', e));
         notify(t('run.waiting'), 5000);
-        await opts.enter(api);
+        await opts.enter(api, local ? await local : null);
 
         const stop = new Promise<void>(resolve => {
             const onSignal = () => resolve();

@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `create --hybrid NAME <file>` without `--item` looks the file up in the library and queues it
+  (`SyncPlay/Hybrid/Identify`), or lists the candidates when several fit.
 - `syncplay-mpv` CLI: `join <invite-url> <file>` (ephemeral guest), `login`, `logout`,
   `create --hybrid NAME [--item ID] [--invite] [<file>]`, `join --group ID [<file>]`, `invite`, `list`, `lang`.
 - mpv JSON IPC client (request ids, events, `observe_property`) and `MpvSyncPlayer`, which tells
