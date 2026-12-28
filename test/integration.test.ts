@@ -146,7 +146,7 @@ describe('real mpv', { skip: !enabled && 'set SYNCPLAY_MPV_IT=1 to run' }, () =>
         assert.equal(decl.FileName, 'clip.mkv');
         assert.ok(decl.DurationTicks && Math.abs(decl.DurationTicks - 100_000_000) < 2_000_000);
         const features = await opts.captureAlignment!(1000, 2);
-        assert.ok(features && Math.abs(features.length - 80) <= 2, `features ${features?.length}`);
+        assert.equal(features?.length, 80, 'exactly seconds * 40 features');
 
         await opts.mediaLoader.load({ kind: 'Local', playlistItemId: 'p1' }, 1000);
         await opts.player.play();

@@ -13,11 +13,6 @@ export interface MpvMediaLoaderOptions {
     onLoaded?(req: MediaSourceRequest, path: string): void;
 }
 
-/** "key=value" option list for loadfile; values with separators are %len%-quoted as mpv expects. */
-export function mpvOptionValue(v: string): string {
-    return /[,=%\s]/.test(v) ? `%${Buffer.byteLength(v, 'utf8')}%${v}` : v;
-}
-
 export class MpvMediaLoader implements MediaLoader {
     private readonly ipc: LoaderIpc;
     private readonly player: MpvSyncPlayer;
@@ -46,7 +41,11 @@ export class MpvMediaLoader implements MediaLoader {
             const restarted = this.ipc.waitFor('playback-restart', timeout);
             restarted.catch(() => undefined);
             try {
-                await this.ipc.command('loadfile', path, 'replace', -1, `start=${start.toFixed(3)},pause=yes`);
+                // Global options instead of loadfile's per-file option list: the index argument
+                // before it only exists since mpv 0.38, and LTS distributions ship older builds.
+                await this.ipc.command('set_property', 'start', start.toFixed(3));
+                await this.ipc.command('set_property', 'pause', true);
+                await this.ipc.command('loadfile', path, 'replace');
             } catch (err) {
                 loaded.cancel();
                 throw err;
