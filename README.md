@@ -128,7 +128,16 @@ File to play [Enter for the path above, a path of your own, or "-" for the serve
 A file given on the command line is not questioned at all:
 `syncplay-mpv 'syncplay-mpv://join?group=…' /my/copy.mkv`.
 
-A guest invited into a room has no account to hand over, so the button is not shown to one.
+### Being invited straight into mpv
+
+Somebody with no account here does not need the web room at all. The room's invite panel also
+shows a link to `#/syncplay/mpv?invite=…`: an ordinary https link, so it survives being pasted
+into any chat window. Opening it shows one button and nothing else, and that button opens this
+client, redeems the invite as a guest and joins the group — one step from the message to playing.
+The display name is asked on that page, not here.
+
+The room's **Watch in mpv** button is for members, who have an account to hand over; a guest is
+offered that link instead.
 
 ## How it works
 

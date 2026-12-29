@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- One step from an invite to watching: the room's invite panel also shows a
+  `#/syncplay/mpv?invite=…` link, an ordinary https link that opens a page with one button, which
+  opens this client, redeems the invite as a guest and joins. No account, and no web room on the
+  way. The display name is asked on that page.
 - Handover from a web room: the room's **Watch in mpv** button opens
   `syncplay-mpv://join?invite=…&item=…&handover=1`, and this client joins what the room was
   watching with no credentials typed into it — the invite redeems into a session for that same

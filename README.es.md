@@ -132,7 +132,16 @@ Archivo que reproducir [Intro para la ruta de arriba, una ruta tuya, o «-» par
 Un archivo dado en la línea de órdenes no se pregunta siquiera:
 `syncplay-mpv 'syncplay-mpv://join?group=…' /mi/copia.mkv`.
 
-Un invitado de una sala no tiene cuenta que entregar, así que a él no se le muestra el botón.
+### Entrar directamente en mpv por invitación
+
+Quien no tiene cuenta aquí no necesita la sala web para nada. El panel de invitaciones de la sala
+muestra además un enlace a `#/syncplay/mpv?invite=…`: un enlace https normal, que sobrevive a
+pegarlo en cualquier chat. Al abrirlo aparece un botón y nada más, y ese botón abre este cliente,
+canjea la invitación como invitado y entra al grupo: un solo paso desde el mensaje hasta ver. El
+nombre visible se pregunta en esa página, no aquí.
+
+El botón **Watch in mpv** de la sala es para los miembros, que sí tienen cuenta que entregar; a un
+invitado se le ofrece ese enlace en su lugar.
 
 ## Cómo funciona
 
