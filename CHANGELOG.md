@@ -11,8 +11,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Handover from a web room: the room's **Watch in mpv** button opens
   `syncplay-mpv://join?invite=…&item=…&handover=1`, and this client joins what the room was
   watching with no credentials typed into it — the invite redeems into a session for that same
-  user's own account. The client then asks which copy to play, suggesting the path the server
-  keeps that item at; any other path, or `-` for the server stream, is accepted.
+  user's own account. The client then asks which copy to play in the desktop's own file dialog
+  (`zenity`, `qarma`, `kdialog` or `yad`, as mpv's own scripts do), opened on the path the server
+  keeps that item at; cancelling streams from the server, and with no desktop it asks on the
+  terminal instead.
   `scripts/install-url-handler.sh` registers the scheme with the desktop and installs
   `syncplay-mpv-open`, which opens a terminal that exists on this machine (a `Terminal=true`
   entry makes glib fall back to xterm, which is often absent or broken, and then the handover

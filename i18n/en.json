@@ -16,6 +16,8 @@
   "logout.ok": "Logged out; the token was removed from the config.",
   "list.empty": "No SyncPlay groups.",
   "invite.created": "Invite valid until {expires} for up to {uses} guests:",
+  "choose.dialog_title": "Which copy do you want to play? (Cancel: stream from the server)",
+  "choose.cancelled": "No file chosen: the server streams it.",
   "choose.suggestion": "The server keeps this item at: {path}",
   "choose.prompt_with_suggestion": "File to play [Enter for the path above, a path of your own, or \"-\" for the server stream]: ",
   "choose.prompt": "File to play [a path, or \"-\" for the server stream]: ",

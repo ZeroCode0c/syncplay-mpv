@@ -1,12 +1,14 @@
 /**
  * Which copy to play.
  *
- * The server knows where *it* keeps the item, and on a machine that is also the server that is
- * almost always the right answer — so it is offered as a suggestion. It is only a suggestion:
- * anybody can point this at a copy of their own, wherever they keep it, and anybody can decline
- * a local copy altogether and watch the server's stream.
+ * The desktop's own file dialog does the asking whenever there is one, because hunting for a file
+ * by typing its path is no way to find a file. The dialog opens on the path the server keeps the
+ * item at, so the usual answer is one click — and any other copy, anywhere, is a click away too.
+ *
+ * Only with no desktop to put a window on (over SSH, say) does it ask on the terminal.
  */
 import { t } from './i18n.ts';
+import { NO_DIALOG, pickFileWithDialog, type NoDialog } from './pick-file.ts';
 
 export interface ChooseFileDeps {
     /** Where the server keeps the item, when it will say and the file is here. */
@@ -16,6 +18,8 @@ export interface ChooseFileDeps {
     exists(path: string): boolean;
     /** Where to write what the user needs to read before answering. */
     write(text: string): void;
+    /** Opens the desktop's file dialog; injected so the terminal path can be tested on its own. */
+    pick?(title: string, suggestion: string | null): Promise<string | null | NoDialog>;
 }
 
 /** What the user can type to watch the server's stream rather than a local copy. */
@@ -26,6 +30,7 @@ export interface ChooseFileOptions {
     itemId?: string;
     /** Already decided on the command line: nothing to ask. */
     file?: string;
+    /** Is there a terminal to type into? Only the fallback needs one; a dialog does not. */
     interactive: boolean;
 }
 
@@ -35,9 +40,19 @@ export interface ChooseFileOptions {
  */
 export async function chooseFile(opts: ChooseFileOptions, deps: ChooseFileDeps): Promise<string | null> {
     if (opts.file) return opts.file;
-    if (!opts.interactive) return null;
 
     const suggestion = opts.itemId ? await deps.suggest(opts.itemId).catch(() => null) : null;
+
+    const pick = deps.pick ?? ((title, start) => pickFileWithDialog(title, start));
+    const picked = await pick(t('choose.dialog_title'), suggestion).catch(() => NO_DIALOG);
+    if (picked !== NO_DIALOG) {
+        // Cancelling is an answer: no local copy, so the server streams it. Said in the title.
+        if (picked === null) deps.write(`${t('choose.cancelled')}\n`);
+        return picked;
+    }
+
+    // No dialog, so it has to be typed — and only somebody at a terminal can type.
+    if (!opts.interactive) return null;
     if (suggestion) deps.write(`${t('choose.suggestion', { path: suggestion })}\n`);
 
     for (let attempt = 0; attempt < MAX_TRIES; attempt++) {

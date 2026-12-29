@@ -16,6 +16,8 @@
   "logout.ok": "Sesión cerrada; el token se eliminó de la configuración.",
   "list.empty": "No hay grupos de SyncPlay.",
   "invite.created": "Invitación válida hasta {expires} para un máximo de {uses} invitados:",
+  "choose.dialog_title": "¿Qué copia quieres reproducir? (Cancelar: transmitir desde el servidor)",
+  "choose.cancelled": "Ningún archivo elegido: lo transmite el servidor.",
   "choose.suggestion": "El servidor guarda este contenido en: {path}",
   "choose.prompt_with_suggestion": "Archivo que reproducir [Intro para la ruta de arriba, una ruta tuya, o «-» para el flujo del servidor]: ",
   "choose.prompt": "Archivo que reproducir [una ruta, o «-» para el flujo del servidor]: ",

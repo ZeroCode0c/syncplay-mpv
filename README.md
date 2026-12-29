@@ -108,15 +108,20 @@ single use, ten minutes — and the link carries that. Redeeming it gives this c
 *your own account*, not a guest's, which is what lets it ask the server about the file.
 
 The link carries no path. A web page cannot know where you keep your copy of a file, and has no
-business knowing, so the client asks at startup:
+business knowing, so the client asks at startup — in **your desktop's own file dialog**, opened on
+the path the server keeps that item at, so the usual answer is one click and any other copy is a
+click away. Cancelling means no local copy: the server streams it.
+
+The dialog is whichever of `zenity`, `qarma`, `kdialog` or `yad` is installed, which is how mpv's
+own scripts do this; mpv has no file dialog of its own. With no desktop to put a window on (over
+SSH, say) it asks on the terminal instead:
 
 ```
 The server keeps this item at: /srv/media/series/Show/S01E01.mkv
 File to play [Enter for the path above, a path of your own, or "-" for the server stream]:
 ```
 
-Press Enter to take the server's own copy, type any other path to use yours, or `-` to let the
-server stream it. A file given on the command line is not questioned:
+A file given on the command line is not questioned at all:
 `syncplay-mpv 'syncplay-mpv://join?group=…' /my/copy.mkv`.
 
 A guest invited into a room has no account to hand over, so the button is not shown to one.

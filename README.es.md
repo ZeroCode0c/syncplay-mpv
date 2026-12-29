@@ -110,15 +110,21 @@ sesión con *tu propia cuenta*, no la de un invitado, que es lo que le permite p
 servidor por el archivo.
 
 El enlace no lleva ninguna ruta. Una página web no puede saber dónde guardas tu copia de un
-archivo, ni le corresponde saberlo, así que el cliente pregunta al arrancar:
+archivo, ni le corresponde saberlo, así que el cliente pregunta al arrancar: con el **diálogo de
+archivos de tu escritorio**, abierto en la ruta donde el servidor guarda ese contenido, de modo
+que lo normal es un clic y cualquier otra copia está a otro clic. Cancelar significa que no hay
+copia local: lo transmite el servidor.
+
+El diálogo es el primero que haya instalado de `zenity`, `qarma`, `kdialog` o `yad`, que es como
+lo hacen los propios scripts de mpv; mpv no trae diálogo de archivos. Si no hay escritorio donde
+poner una ventana (por SSH, por ejemplo), pregunta en la terminal:
 
 ```
 El servidor guarda este contenido en: /srv/media/series/Serie/S01E01.mkv
 Archivo que reproducir [Intro para la ruta de arriba, una ruta tuya, o «-» para el flujo del servidor]:
 ```
 
-Pulsa Intro para usar la copia del propio servidor, escribe cualquier otra ruta para usar la tuya,
-o «-» para que el servidor lo transmita. Un archivo dado en la línea de órdenes no se pregunta:
+Un archivo dado en la línea de órdenes no se pregunta siquiera:
 `syncplay-mpv 'syncplay-mpv://join?group=…' /mi/copia.mkv`.
 
 Un invitado de una sala no tiene cuenta que entregar, así que a él no se le muestra el botón.
