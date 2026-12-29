@@ -92,6 +92,33 @@ In mpv, play/pause and seeking act on the whole group. Extra keys:
 
 When you press play, mpv stays paused until the group starts at a common instant.
 
+## From a web room
+
+A Hybrid SyncPlay room in the browser has a **Watch in mpv** button. It opens a
+`syncplay-mpv://join?group=…&item=…` link, which this client handles once registered with the
+desktop:
+
+```sh
+sh scripts/install-url-handler.sh            # per user, no root
+sh scripts/install-url-handler.sh --remove    # undo
+```
+
+The link carries only what the server already knows — which group to join and which item is being
+watched. A web page cannot know where you keep your copy of a file, and has no business knowing,
+so the client asks at startup:
+
+```
+The server keeps this item at: /srv/media/series/Show/S01E01.mkv
+File to play [Enter for the path above, a path of your own, or "-" for the server stream]:
+```
+
+Press Enter to take the server's own copy, type any other path to use yours, or `-` to let the
+server stream it. A file given on the command line is not questioned:
+`syncplay-mpv 'syncplay-mpv://join?group=…' /my/copy.mkv`.
+
+The handover joins the group with your saved login (`syncplay-mpv login`), so it does not work for
+a browser guest who has no account on the server.
+
 ## How it works
 
 ```

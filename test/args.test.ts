@@ -14,8 +14,11 @@ test('join with an invite link, name and file', () => {
     assert.equal(a.file, 'movie.mkv');
 });
 
-test('guests must bring a file', () => {
-    usage(['join', 'https://media.example/web/#/syncplay/join?invite=abc'], 'error.join_missing_file');
+test('a guest may bring a file or be asked for one', () => {
+    const a = parseCli(['join', 'https://media.example/web/#/syncplay/join?invite=abc']);
+    // No file on the command line is no longer an error: it is asked for at startup, with the
+    // path the server keeps the item at offered as a suggestion.
+    assert.deepEqual([a.cmd, a.cmd === 'join-invite' && a.file], ['join-invite', undefined]);
     usage(['join'], 'error.join_missing_invite');
 });
 

@@ -107,8 +107,17 @@ test('lang shows, saves and resets; output follows the saved language', async ()
 
 test('usage errors exit 2 in the resolved language', async () => {
     const h = harness({ SYNCPLAY_MPV_LANG: 'es' });
-    assert.equal(await h.run(['join', 'https://media.example/web/#/syncplay/join?invite=x']), 2);
-    assert.match(h.err.join(''), /Los invitados deben traer su propio archivo/);
+    assert.equal(await h.run(['join']), 2);
+    assert.match(h.err.join(''), /necesita un enlace de invitación/);
+});
+
+test('a handover link that says nothing useful is a usage error', async () => {
+    const h = harness();
+    assert.equal(await h.run(['syncplay-mpv://join']), 2);
+    assert.match(h.err.join(''), /neither which group to join nor which invite/);
+    h.err.length = 0;
+    assert.equal(await h.run(['syncplay-mpv://leave?group=g1']), 2);
+    assert.match(h.err.join(''), /Unknown action/);
 });
 
 test('help and version go to stdout', async () => {

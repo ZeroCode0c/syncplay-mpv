@@ -93,6 +93,33 @@ En mpv, reproducir/pausar y saltar actúan sobre todo el grupo. Teclas extra:
 
 Cuando pulsas reproducir, mpv se queda en pausa hasta que el grupo arranca en un instante común.
 
+## Desde una sala web
+
+Una sala de Hybrid SyncPlay en el navegador tiene un botón **Watch in mpv**. Abre un enlace
+`syncplay-mpv://join?group=…&item=…`, que este cliente atiende una vez registrado en el
+escritorio:
+
+```sh
+sh scripts/install-url-handler.sh            # por usuario, sin root
+sh scripts/install-url-handler.sh --remove    # deshacer
+```
+
+El enlace lleva solo lo que el servidor ya sabe: a qué grupo entrar y qué contenido se está
+viendo. Una página web no puede saber dónde guardas tu copia de un archivo, ni le corresponde
+saberlo, así que el cliente pregunta al arrancar:
+
+```
+El servidor guarda este contenido en: /srv/media/series/Serie/S01E01.mkv
+Archivo que reproducir [Intro para la ruta de arriba, una ruta tuya, o «-» para el flujo del servidor]:
+```
+
+Pulsa Intro para usar la copia del propio servidor, escribe cualquier otra ruta para usar la tuya,
+o «-» para que el servidor lo transmita. Un archivo dado en la línea de órdenes no se pregunta:
+`syncplay-mpv 'syncplay-mpv://join?group=…' /mi/copia.mkv`.
+
+La entrega entra al grupo con tu sesión guardada (`syncplay-mpv login`), así que no sirve para un
+invitado del navegador que no tenga cuenta en el servidor.
+
 ## Cómo funciona
 
 ```

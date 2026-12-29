@@ -119,6 +119,12 @@ export class JellyfinApi {
     }
 
     /** Absolute join link from InviteInfo.JoinPath ("web/#/syncplay/join?invite=…"). */
+    /** The item as the server knows it; `Path` is the copy the server itself plays. */
+    getItem(itemId: string, userId?: string): Promise<{ Name?: string; Path?: string; MediaSources?: Array<{ Path?: string }> }> {
+        const q = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+        return this.get(`Items/${encodeURIComponent(itemId)}${q}`);
+    }
+
     inviteLink(invite: InviteInfo): string {
         return `${this.baseUrl}/${invite.JoinPath.replace(/^\/+/, '')}`;
     }

@@ -1,5 +1,7 @@
 import { parseArgs } from 'node:util';
 
+import { isHandoffUrl, parseHandoffUrl, type Handoff } from './handoff.ts';
+
 export interface GlobalOptions {
     verbose: boolean;
     noLangPrompt: boolean;
@@ -11,8 +13,8 @@ export interface GlobalOptions {
 export type Command =
     | { cmd: 'help'; topic?: string }
     | { cmd: 'version' }
-    | { cmd: 'join-invite'; inviteUrl: string; name?: string; file: string }
-    | { cmd: 'join-group'; groupId: string; file?: string }
+    | { cmd: 'join-invite'; inviteUrl: string; name?: string; file?: string; itemId?: string }
+    | { cmd: 'join-group'; groupId: string; file?: string; itemId?: string }
     | { cmd: 'login'; server: string; user: string }
     | { cmd: 'logout' }
     | { cmd: 'create'; name: string; itemId?: string; file?: string; invite: boolean }
@@ -116,6 +118,11 @@ export function parseCli(argv: string[]): ParsedArgs {
 
     const [name, ...rest] = positionals;
     if (v.version) return { cmd: 'version', global };
+    // The desktop hands over a bare URL and nothing else, so it has to stand on its own.
+    if (name && isHandoffUrl(name)) {
+        tooManyFrom(rest, 1);
+        return { ...commandFromHandoff(parseHandoffUrl(name), rest[0]), global };
+    }
     if (!name || v.help || name === 'help') {
         return { cmd: 'help', topic: name === 'help' ? rest[0] : name, global };
     }
@@ -136,7 +143,6 @@ export function parseCli(argv: string[]): ParsedArgs {
             }
             const [inviteUrl, file] = rest;
             if (!inviteUrl) throw new UsageError('error.join_missing_invite');
-            if (!file) throw new UsageError('error.join_missing_file');
             tooMany(2);
             return { cmd: 'join-invite', inviteUrl, file, name: v.name, global };
         }
@@ -172,4 +178,16 @@ export function parseCli(argv: string[]): ParsedArgs {
         default:
             return { cmd: 'help', global };
     }
+}
+
+function tooManyFrom(rest: string[], max: number): void {
+    if (rest.length > max) throw new UsageError('error.extra_args', { args: rest.slice(max).join(' ') });
+}
+
+/** A handover becomes the join command it describes; the file, if any, still wins over the prompt. */
+function commandFromHandoff(handoff: Handoff, file?: string): Command {
+    if (handoff.inviteUrl) {
+        return { cmd: 'join-invite', inviteUrl: handoff.inviteUrl, name: handoff.name, file, itemId: handoff.itemId };
+    }
+    return { cmd: 'join-group', groupId: handoff.groupId!, file, itemId: handoff.itemId };
 }

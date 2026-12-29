@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=syncplay-mpv
+Comment=Join a Hybrid SyncPlay group in mpv
+Comment[es]=Entrar en un grupo de Hybrid SyncPlay con mpv
+Exec=syncplay-mpv %u
+Terminal=true
+NoDisplay=true
+MimeType=x-scheme-handler/syncplay-mpv;
+Categories=AudioVideo;Player;

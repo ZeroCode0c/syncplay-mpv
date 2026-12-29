@@ -1,6 +1,8 @@
+import { existsSync } from 'node:fs';
 import os from 'node:os';
 import { JellyfinApi, HttpError, normalizeServerUrl, type DeviceInfo } from './api.ts';
 import { parseCli, UsageError, type ParsedArgs } from './args.ts';
+import { chooseFile } from './choose-file.ts';
 import { configPath, ensureDeviceId, loadConfig, newDeviceId, updateConfig, type Config } from './config.ts';
 import { available, languageName, matchLang, resolveLang, setLang, t } from './i18n.ts';
 import { promptHidden, promptLine } from './prompt.ts';
@@ -181,8 +183,11 @@ async function dispatch(args: ParsedArgs, deps: CliDeps, env: NodeJS.ProcessEnv,
             const cfg = await loadConfig(env);
             const { server, token } = requireLogin(cfg);
             const deviceId = await ensureDeviceId(env);
+            const file = args.cmd === 'join-group'
+                ? await askForFile(args.file, args.itemId, server, token, device(deviceId, false), cfg.userId, interactiveHere(deps), err)
+                : args.file;
             return runSession(deps.core, {
-                baseUrl: server, token, userName: cfg.userName, device: device(deviceId, false), file: args.file, guest: false,
+                baseUrl: server, token, userName: cfg.userName, device: device(deviceId, false), file, guest: false,
                 mpvArgs: g.mpvArgs, mpvBin: g.mpvBin ?? env.SYNCPLAY_MPV_BIN, verbose: g.verbose,
                 enter: async (api, local) => {
                     if (args.cmd === 'create') {
@@ -214,8 +219,10 @@ async function dispatch(args: ParsedArgs, deps: CliDeps, env: NodeJS.ProcessEnv,
             const dev = device(newDeviceId(), true);
             const redeemed = await deps.redeemInvite(baseUrl, inviteToken, name, dev);
             err(`${t('join.redeemed', { name: redeemed.UserName, expires: redeemed.ExpiresAt })}\n`);
+            const guestFile = await askForFile(
+                args.file, args.itemId, baseUrl, redeemed.AccessToken, dev, redeemed.UserId, interactiveHere(deps), err);
             return runSession(deps.core, {
-                baseUrl, token: redeemed.AccessToken, userName: redeemed.UserName, device: dev, file: args.file, guest: true,
+                baseUrl, token: redeemed.AccessToken, userName: redeemed.UserName, device: dev, file: guestFile, guest: true,
                 mpvArgs: g.mpvArgs, mpvBin: g.mpvBin ?? env.SYNCPLAY_MPV_BIN, verbose: g.verbose,
                 enter: async (api, local) => {
                     await api.joinGroup(redeemed.GroupId);
@@ -224,6 +231,32 @@ async function dispatch(args: ParsedArgs, deps: CliDeps, env: NodeJS.ProcessEnv,
             });
         }
     }
+}
+
+/** Is there somebody at the keyboard to answer? */
+function interactiveHere(deps: CliDeps): boolean {
+    return deps.isTTY ?? (process.stdin.isTTY === true && process.stderr.isTTY === true);
+}
+
+/**
+ * The file to play: what was given on the command line, else asked for here, suggesting the path
+ * the server keeps the item at. Returns undefined to let the server stream it.
+ */
+async function askForFile(
+    given: string | undefined, itemId: string | undefined, baseUrl: string, token: string,
+    dev: DeviceInfo, userId: string | undefined, interactive: boolean, err: (s: string) => void
+): Promise<string | undefined> {
+    const chosen = await chooseFile({ file: given, itemId, interactive }, {
+        suggest: async id => {
+            const item = await new JellyfinApi(baseUrl, dev, token).getItem(id, userId);
+            const path = item.Path ?? item.MediaSources?.[0]?.Path;
+            return path && existsSync(path) ? path : null;
+        },
+        ask: question => promptLine(question),
+        exists: existsSync,
+        write: err
+    });
+    return chosen ?? undefined;
 }
 
 /** The first file somebody brings is what the group watches; the server ignores it when there already is something. */
