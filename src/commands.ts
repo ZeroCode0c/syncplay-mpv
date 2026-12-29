@@ -31,6 +31,20 @@ function requireLogin(cfg: Config): { server: string; token: string } {
     return { server: cfg.server, token: cfg.token };
 }
 
+/**
+ * A link handed over from a room names the server it came from, so the two ways this can go wrong
+ * — no login at all, or a login on some other server — can be said with the exact command that
+ * fixes them instead of a generic "log in first".
+ */
+function requireLoginFor(cfg: Config, wanted: string | undefined): void {
+    if (!wanted) return;
+    const server = normalizeServerUrl(wanted);
+    if (!cfg.server || !cfg.token) throw new UsageError('error.handoff_not_logged_in', { server });
+    if (normalizeServerUrl(cfg.server) !== server) {
+        throw new UsageError('error.handoff_other_server', { server, current: cfg.server });
+    }
+}
+
 async function firstRunLanguage(env: NodeJS.ProcessEnv, err: (s: string) => void): Promise<void> {
     const suggested = resolveLang({ ...env, SYNCPLAY_MPV_LANG: '' }).code;
     setLang(suggested);
@@ -181,6 +195,7 @@ async function dispatch(args: ParsedArgs, deps: CliDeps, env: NodeJS.ProcessEnv,
         case 'create':
         case 'join-group': {
             const cfg = await loadConfig(env);
+            if (args.cmd === 'join-group') requireLoginFor(cfg, args.server);
             const { server, token } = requireLogin(cfg);
             const deviceId = await ensureDeviceId(env);
             const file = args.cmd === 'join-group'
@@ -213,12 +228,18 @@ async function dispatch(args: ParsedArgs, deps: CliDeps, env: NodeJS.ProcessEnv,
         case 'join-invite': {
             const { baseUrl, token: inviteToken } = deps.parseInviteUrl(args.inviteUrl);
             let name = args.name?.trim();
-            if (!name && (deps.isTTY ?? process.stdin.isTTY)) name = (await promptLine(t('join.name_prompt')))?.trim();
+            // A handover is this same user on another device: the server names the session from
+            // the account the room handed over from, so there is nothing to ask.
+            if (!name && !args.handover && (deps.isTTY ?? process.stdin.isTTY)) {
+                name = (await promptLine(t('join.name_prompt')))?.trim();
+            }
             if (!name) name = t('join.default_name');
             // Ephemeral identity: a fresh device id, nothing is written to the config.
             const dev = device(newDeviceId(), true);
             const redeemed = await deps.redeemInvite(baseUrl, inviteToken, name, dev);
-            err(`${t('join.redeemed', { name: redeemed.UserName, expires: redeemed.ExpiresAt })}\n`);
+            err(redeemed.IsHandover
+                ? `${t('join.handed_over', { name: redeemed.UserName })}\n`
+                : `${t('join.redeemed', { name: redeemed.UserName, expires: redeemed.ExpiresAt })}\n`);
             const guestFile = await askForFile(
                 args.file, args.itemId, baseUrl, redeemed.AccessToken, dev, redeemed.UserId, interactiveHere(deps), err);
             return runSession(deps.core, {

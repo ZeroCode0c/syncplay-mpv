@@ -103,9 +103,12 @@ sh scripts/install-url-handler.sh            # per user, no root
 sh scripts/install-url-handler.sh --remove    # undo
 ```
 
-The link carries only what the server already knows — which group to join and which item is being
-watched. A web page cannot know where you keep your copy of a file, and has no business knowing,
-so the client asks at startup:
+Nothing has to be typed into this client: the room asks the server for a **handover invite** —
+single use, ten minutes — and the link carries that. Redeeming it gives this client a session as
+*your own account*, not a guest's, which is what lets it ask the server about the file.
+
+The link carries no path. A web page cannot know where you keep your copy of a file, and has no
+business knowing, so the client asks at startup:
 
 ```
 The server keeps this item at: /srv/media/series/Show/S01E01.mkv
@@ -116,8 +119,7 @@ Press Enter to take the server's own copy, type any other path to use yours, or 
 server stream it. A file given on the command line is not questioned:
 `syncplay-mpv 'syncplay-mpv://join?group=…' /my/copy.mkv`.
 
-The handover joins the group with your saved login (`syncplay-mpv login`), so it does not work for
-a browser guest who has no account on the server.
+A guest invited into a room has no account to hand over, so the button is not shown to one.
 
 ## How it works
 

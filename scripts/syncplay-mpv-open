@@ -1,0 +1,49 @@
+#!/usr/bin/env sh
+# Opens a syncplay-mpv:// link in a terminal.
+#
+# The desktop entry cannot just say Terminal=true: glib then falls back to xterm, which on many
+# systems is either absent or broken (a missing bitmap font is enough), and the handover dies
+# without a window and without a word. So the terminal is chosen here, among the ones actually
+# installed, and the window is held open if the client fails — otherwise its message would vanish
+# with it, which is the same as saying nothing.
+set -eu
+
+link="${1:-}"
+[ -n "$link" ] || { echo "usage: $(basename "$0") syncplay-mpv://join?..." >&2; exit 2; }
+
+client="${SYNCPLAY_MPV:-syncplay-mpv}"
+command -v "$client" >/dev/null 2>&1 || {
+    echo "syncplay-mpv is not on PATH (set SYNCPLAY_MPV to its path)" >&2
+    exit 127
+}
+
+# Run the client, then hold the window open only if something went wrong, so the reason can be read.
+inner='"$0" "$1" || { printf "\n[press Enter to close]" >&2; read -r _ignored; }'
+
+run_in() {
+    terminal="$1"
+    shift
+    command -v "$terminal" >/dev/null 2>&1 || return 1
+    exec "$terminal" "$@" sh -c "$inner" "$client" "$link"
+}
+
+# An explicit choice wins; after that, whatever is installed, with xterm last because it is the
+# one most likely to be present and broken.
+if [ -n "${TERMINAL:-}" ]; then run_in "$TERMINAL" -e || true; fi
+if command -v xdg-terminal-exec >/dev/null 2>&1; then
+    exec xdg-terminal-exec sh -c "$inner" "$client" "$link"
+fi
+
+run_in kitty || true
+run_in ghostty -e || true
+run_in foot || true
+run_in alacritty -e || true
+run_in wezterm start -- || true
+run_in konsole -e || true
+run_in gnome-terminal -- || true
+run_in xfce4-terminal -x || true
+run_in x-terminal-emulator -e || true
+run_in xterm -e || true
+
+echo "No terminal emulator found. Run it yourself:  $client '$link'" >&2
+exit 127

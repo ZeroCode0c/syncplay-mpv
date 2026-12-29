@@ -13,8 +13,8 @@ export interface GlobalOptions {
 export type Command =
     | { cmd: 'help'; topic?: string }
     | { cmd: 'version' }
-    | { cmd: 'join-invite'; inviteUrl: string; name?: string; file?: string; itemId?: string }
-    | { cmd: 'join-group'; groupId: string; file?: string; itemId?: string }
+    | { cmd: 'join-invite'; inviteUrl: string; name?: string; file?: string; itemId?: string; handover?: boolean }
+    | { cmd: 'join-group'; groupId: string; file?: string; itemId?: string; server?: string }
     | { cmd: 'login'; server: string; user: string }
     | { cmd: 'logout' }
     | { cmd: 'create'; name: string; itemId?: string; file?: string; invite: boolean }
@@ -187,7 +187,7 @@ function tooManyFrom(rest: string[], max: number): void {
 /** A handover becomes the join command it describes; the file, if any, still wins over the prompt. */
 function commandFromHandoff(handoff: Handoff, file?: string): Command {
     if (handoff.inviteUrl) {
-        return { cmd: 'join-invite', inviteUrl: handoff.inviteUrl, name: handoff.name, file, itemId: handoff.itemId };
+        return { cmd: 'join-invite', inviteUrl: handoff.inviteUrl, name: handoff.name, file, itemId: handoff.itemId, handover: handoff.handover };
     }
-    return { cmd: 'join-group', groupId: handoff.groupId!, file, itemId: handoff.itemId };
+    return { cmd: 'join-group', groupId: handoff.groupId!, file, itemId: handoff.itemId, server: handoff.server };
 }

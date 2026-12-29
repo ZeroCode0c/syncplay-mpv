@@ -104,9 +104,13 @@ sh scripts/install-url-handler.sh            # por usuario, sin root
 sh scripts/install-url-handler.sh --remove    # deshacer
 ```
 
-El enlace lleva solo lo que el servidor ya sabe: a qué grupo entrar y qué contenido se está
-viendo. Una página web no puede saber dónde guardas tu copia de un archivo, ni le corresponde
-saberlo, así que el cliente pregunta al arrancar:
+No hay que escribirle nada a este cliente: la sala le pide al servidor una **invitación de
+entrega** —un solo uso, diez minutos— y el enlace la lleva. Al canjearla, este cliente obtiene una
+sesión con *tu propia cuenta*, no la de un invitado, que es lo que le permite preguntarle al
+servidor por el archivo.
+
+El enlace no lleva ninguna ruta. Una página web no puede saber dónde guardas tu copia de un
+archivo, ni le corresponde saberlo, así que el cliente pregunta al arrancar:
 
 ```
 El servidor guarda este contenido en: /srv/media/series/Serie/S01E01.mkv
@@ -117,8 +121,7 @@ Pulsa Intro para usar la copia del propio servidor, escribe cualquier otra ruta 
 o «-» para que el servidor lo transmita. Un archivo dado en la línea de órdenes no se pregunta:
 `syncplay-mpv 'syncplay-mpv://join?group=…' /mi/copia.mkv`.
 
-La entrega entra al grupo con tu sesión guardada (`syncplay-mpv login`), así que no sirve para un
-invitado del navegador que no tenga cuenta en el servidor.
+Un invitado de una sala no tiene cuenta que entregar, así que a él no se le muestra el botón.
 
 ## Cómo funciona
 

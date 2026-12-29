@@ -9,13 +9,14 @@ import { isHandoffUrl, parseHandoffUrl } from '../src/handoff.ts';
  * appear in jellyfin-web's own test for buildHandoffUrl; if either side drifts, one of the two
  * suites fails, which is the point of spelling them out rather than generating them.
  */
-const GROUP_LINK = 'syncplay-mpv://join?group=g-1&item=i-9';
-const INVITE_LINK = 'syncplay-mpv://join?invite=https%3A%2F%2Fmedia.example%2Fweb%2F%23%2Fsyncplay%2Fjoin%3Finvite%3Dabc&item=i-9&name=Ana';
+const GROUP_LINK = 'syncplay-mpv://join?server=https%3A%2F%2Fmedia.example&group=g-1&item=i-9';
+const INVITE_LINK = 'syncplay-mpv://join?server=https%3A%2F%2Fmedia.example&invite=https%3A%2F%2Fmedia.example%2Fweb%2F%23%2Fsyncplay%2Fjoin%3Finvite%3Dabc&item=i-9&name=Ana&handover=1';
 
-test('a group link says which group and which item', () => {
+test('a group link says which server, which group and which item', () => {
     assert.ok(isHandoffUrl(GROUP_LINK));
     assert.deepEqual(parseHandoffUrl(GROUP_LINK), {
-        groupId: 'g-1', itemId: 'i-9', inviteUrl: undefined, name: undefined
+        server: 'https://media.example', groupId: 'g-1', itemId: 'i-9',
+        inviteUrl: undefined, name: undefined, handover: undefined
     });
 });
 
@@ -24,6 +25,9 @@ test('an invite link arrives whole, query and fragment included', () => {
     assert.equal(parsed.inviteUrl, 'https://media.example/web/#/syncplay/join?invite=abc');
     assert.equal(parsed.name, 'Ana');
     assert.equal(parsed.itemId, 'i-9');
+    // The room says outright that this is the same user on another device, so the client does
+    // not ask how to be named.
+    assert.equal(parsed.handover, true);
 });
 
 test('the desktop can hand over nothing but the link', () => {

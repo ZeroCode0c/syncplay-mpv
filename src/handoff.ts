@@ -18,6 +18,8 @@ import { UsageError } from './args.ts';
 export const URL_SCHEME = 'syncplay-mpv';
 
 export interface Handoff {
+    /** The server the room is on, so a missing or mismatched login can be named exactly. */
+    server?: string;
     /** An invite link, for an ephemeral guest. */
     inviteUrl?: string;
     /** A group on a server this client is already logged in to. */
@@ -26,6 +28,11 @@ export interface Handoff {
     itemId?: string;
     /** Display name for a guest. */
     name?: string;
+    /**
+     * The invite is a handover to another device of the same user, so there is nothing to ask
+     * about the name: the server authenticates as the account the room handed over from.
+     */
+    handover?: boolean;
 }
 
 export function isHandoffUrl(value: string): boolean {
@@ -49,10 +56,12 @@ export function parseHandoffUrl(value: string): Handoff {
 
     const q = url.searchParams;
     const handoff: Handoff = {
+        server: q.get('server') ?? undefined,
         inviteUrl: q.get('invite') ?? undefined,
         groupId: q.get('group') ?? undefined,
         itemId: q.get('item') ?? undefined,
-        name: q.get('name') ?? undefined
+        name: q.get('name') ?? undefined,
+        handover: q.get('handover') === '1' || undefined
     };
     if (!handoff.inviteUrl && !handoff.groupId) throw new UsageError('error.handoff_no_target');
     return handoff;

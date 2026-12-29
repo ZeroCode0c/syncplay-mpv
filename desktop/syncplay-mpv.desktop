@@ -3,8 +3,10 @@ Type=Application
 Name=syncplay-mpv
 Comment=Join a Hybrid SyncPlay group in mpv
 Comment[es]=Entrar en un grupo de Hybrid SyncPlay con mpv
-Exec=syncplay-mpv %u
-Terminal=true
+# Not Terminal=true: glib would fall back to xterm, which is often absent or broken, and the
+# handover would die without a window. syncplay-mpv-open picks a terminal that is actually here.
+Exec=syncplay-mpv-open %u
+Terminal=false
 NoDisplay=true
 MimeType=x-scheme-handler/syncplay-mpv;
 Categories=AudioVideo;Player;
