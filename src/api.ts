@@ -1,4 +1,4 @@
-import type { GroupInfoDto, IdentifyCandidate, IdentifyRequest, InviteInfo } from '@syncplay/shared/contracts';
+import type { GroupInfoDto, LocalFileRequest, InviteInfo } from '@syncplay/shared/contracts';
 
 export interface DeviceInfo {
     client: string;
@@ -92,9 +92,9 @@ export class JellyfinApi {
         return this.post('SyncPlay/New', { GroupName: name, Mode: 'Hybrid' });
     }
 
-    /** Library items a local file may be (hash matches first, then name matches). */
-    identify(request: IdentifyRequest): Promise<IdentifyCandidate[]> {
-        return this.post<IdentifyCandidate[]>('SyncPlay/Hybrid/Identify', request);
+    /** The file this member is going to watch: the group watches it when it has nothing else. */
+    watchLocalFile(request: LocalFileRequest): Promise<void> {
+        return this.post('SyncPlay/Hybrid/LocalFile', request);
     }
 
     setNewQueue(itemIds: string[], startPositionTicks = 0): Promise<void> {

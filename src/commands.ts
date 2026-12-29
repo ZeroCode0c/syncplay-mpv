@@ -7,7 +7,6 @@ import { promptHidden, promptLine } from './prompt.ts';
 import { runSession, type SharedCore } from './run.ts';
 import { CLIENT_NAME, VERSION } from './version.ts';
 import type { LocalFileInfo } from './media/source.ts';
-import type { IdentifyCandidate } from '@syncplay/shared/contracts';
 import type { InviteRedeemResult } from '@syncplay/shared/contracts';
 
 export interface CliDeps {
@@ -189,9 +188,10 @@ async function dispatch(args: ParsedArgs, deps: CliDeps, env: NodeJS.ProcessEnv,
                     if (args.cmd === 'create') {
                         await api.newHybridGroup(args.name);
                         if (args.itemId) await api.setNewQueue([args.itemId]);
-                        else if (local) await queueLocalFile(api, local, err);
+                        else if (local) await watchLocalFile(api, local);
                     } else {
                         await api.joinGroup(args.groupId);
+                        if (local) await watchLocalFile(api, local);
                     }
                 },
                 onGroupJoined: async (groupId, api) => {
@@ -217,40 +217,21 @@ async function dispatch(args: ParsedArgs, deps: CliDeps, env: NodeJS.ProcessEnv,
             return runSession(deps.core, {
                 baseUrl, token: redeemed.AccessToken, userName: redeemed.UserName, device: dev, file: args.file, guest: true,
                 mpvArgs: g.mpvArgs, mpvBin: g.mpvBin ?? env.SYNCPLAY_MPV_BIN, verbose: g.verbose,
-                enter: api => api.joinGroup(redeemed.GroupId)
+                enter: async (api, local) => {
+                    await api.joinGroup(redeemed.GroupId);
+                    if (local) await watchLocalFile(api, local);
+                }
             });
         }
     }
 }
 
-/** "Show S01E02 - Title", "Movie (2010)" or the bare name. */
-export function candidateLabel(c: IdentifyCandidate): string {
-    const pad = (n?: number | null) => (n === undefined || n === null ? '??' : String(n).padStart(2, '0'));
-    if (c.SeriesName) return `${c.SeriesName} S${pad(c.ParentIndexNumber)}E${pad(c.IndexNumber)} - ${c.Name}`;
-    return c.ProductionYear ? `${c.Name} (${c.ProductionYear})` : c.Name;
-}
-
-/** A hash match, or the only name match; with several name matches the user picks one with --item. */
-export function pickAutoCandidate(candidates: IdentifyCandidate[]): IdentifyCandidate | null {
-    return candidates.find(c => c.Match === 'Hash') ?? (candidates.length === 1 ? candidates[0] : null);
-}
-
-/** `create` with a file and no --item: find the file in the library and queue it. */
-export async function queueLocalFile(api: Pick<JellyfinApi, 'identify' | 'setNewQueue'>, local: LocalFileInfo, err: (s: string) => void): Promise<void> {
-    const candidates = (await api.identify({
+/** The first file somebody brings is what the group watches; the server ignores it when there already is something. */
+export async function watchLocalFile(api: Pick<JellyfinApi, 'watchLocalFile'>, local: LocalFileInfo): Promise<void> {
+    await api.watchLocalFile({
         QuickHash: local.quickHash,
         FileSizeBytes: local.sizeBytes,
         FileName: local.fileName,
         DurationTicks: local.durationMs ? Math.round(local.durationMs * 10000) : null
-    })) ?? [];
-    const auto = pickAutoCandidate(candidates);
-    if (auto) {
-        await api.setNewQueue([auto.ItemId]);
-        err(`${t(auto.Match === 'Hash' ? 'create.queued_hash' : 'create.queued_name', { item: candidateLabel(auto) })}\n`);
-    } else if (candidates.length > 0) {
-        err(`${t('create.choose')}\n`);
-        for (const c of candidates) err(`  --item ${c.ItemId}  ${candidateLabel(c)}\n`);
-    } else {
-        err(`${t('create.not_found')}\n`);
-    }
+    });
 }
