@@ -11,6 +11,8 @@ export interface MpvMediaLoaderOptions {
     streamUrl(itemId: string): string;
     loadTimeoutMs?: number;
     onLoaded?(req: MediaSourceRequest, path: string): void;
+    /** mpv loaded the file but never showed a frame: the picture is broken, the session is not. */
+    onNoFirstFrame?(): void;
 }
 
 export class MpvMediaLoader implements MediaLoader {
@@ -52,7 +54,15 @@ export class MpvMediaLoader implements MediaLoader {
             }
             await loaded.promise;
             await this.waitForDuration(timeout);
-            await restarted;
+            /*
+             * mpv emits playback-restart when the first frame is ready, which is the moment to
+             * seek from. A broken video output never gets there: on Wayland with NVIDIA, the
+             * driver attaches its own colour-management surface and mpv's second one is a fatal
+             * protocol error, so the compositor drops mpv's window (mpv#18868). The file is
+             * loaded all the same and the group can still be followed by the clock, so this is
+             * worth waiting for and not worth dying for.
+             */
+            await restarted.catch(() => this.opts.onNoFirstFrame?.());
         } finally {
             await this.player.endLoad();
         }

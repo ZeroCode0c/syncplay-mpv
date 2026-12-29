@@ -8,6 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- A file that loads but never shows a frame no longer kills the session. mpv signals the first
+  frame with playback-restart, and a broken video output never gets there — on Wayland with
+  NVIDIA the driver's own colour-management surface collides with mpv's and the compositor drops
+  the window (mpv#18868). The group can still be followed by the clock, so this now warns, names
+  that workaround, and carries on.
+- No group requests before the group answers: mpv starts unpaused, so it reported an unpause
+  while the join was still in flight and the server rightly refused it with a 403.
 - One step from an invite to watching: the room's invite panel also shows a
   `#/syncplay/mpv?invite=…` link, an ordinary https link that opens a page with one button, which
   opens this client, redeems the invite as a guest and joins. No account, and no web room on the

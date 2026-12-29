@@ -109,7 +109,11 @@ export async function runSession(core: SharedCore, opts: RunOptions): Promise<nu
         const loader = new MpvMediaLoader(ipc, player, {
             localFile: opts.file,
             streamUrl: itemId => `${opts.baseUrl}/Videos/${encodeURIComponent(itemId)}/stream?static=true&ApiKey=${encodeURIComponent(opts.token)}`,
-            onLoaded: (_req, path) => log.info('loaded', path === opts.file ? 'local file' : 'server stream')
+            onLoaded: (_req, path) => log.info('loaded', path === opts.file ? 'local file' : 'server stream'),
+            onNoFirstFrame: () => {
+                log.warn('mpv loaded the file but showed no frame');
+                process.stderr.write(`${t('run.no_first_frame')}\n`);
+            }
         });
 
         transport = core.createTransport({
@@ -150,6 +154,13 @@ export async function runSession(core: SharedCore, opts: RunOptions): Promise<nu
                 }
             }),
             player.onUserAction((a: UserAction) => {
+                // mpv arranca sin pausa, así que suelta un «unpause» antes de que el grupo
+                // conteste; mandarlo entonces es un 403 garantizado y asusta sin motivo.
+                if (!joinedNotified && !groupState) {
+                    notify(t('osd.joining_still'));
+                    log.debug('user action before joining', a);
+                    return;
+                }
                 const req = a.type === 'pause' ? s.requestPause()
                     : a.type === 'unpause' ? s.requestUnpause()
                         : s.requestSeek(localToContentMs(a.positionMs, ownSource));

@@ -211,8 +211,9 @@ export class MpvSyncPlayer implements SyncPlayer {
         this.paused = v;
         // Re-anchor extrapolation so a resume does not jump.
         this.timePosAt = this.now();
-        const programmatic = this.loading || this.consume(this.expectPause, e => e === v);
-        if (this.consume(this.expectPause, e => e === v)) this.expectPause = null;
+        const expected = this.consume(this.expectPause, e => e === v);
+        const programmatic = this.loading || expected;
+        if (expected) this.expectPause = null;
         this.emit(v ? 'pause' : 'playing');
         if (programmatic) return;
         if (v) {
