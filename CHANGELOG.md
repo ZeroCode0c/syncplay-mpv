@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Handover from a web room: `syncplay-mpv 'syncplay-mpv://join?group=…&item=…'` (or `?invite=…`)
+  joins what a Hybrid SyncPlay room in the browser was watching. The link carries only what the
+  server knows, so the client asks which copy to play at startup, suggesting the path the server
+  keeps that item at; any other path, or `-` for the server stream, is accepted.
+  `scripts/install-url-handler.sh` registers the scheme with the desktop, per user.
+- `join <invite-url>` no longer requires a file on the command line: it asks for one too.
 - The first file somebody brings is what the group watches, whether they create the group or join it
   and whether or not the library has it (`SyncPlay/Hybrid/LocalFile`).
 - `syncplay-mpv` CLI: `join <invite-url> <file>` (ephemeral guest), `login`, `logout`,
