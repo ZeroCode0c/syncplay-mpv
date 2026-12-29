@@ -104,7 +104,15 @@ export async function runSession(core: SharedCore, opts: RunOptions): Promise<nu
         mpv = await spawnMpv({ bin: opts.mpvBin, args: opts.mpvArgs, verbose: opts.verbose });
         const ipc = mpv.ipc;
         let groupState: HybridSyncSessionApi['state'] = null;
-        const player = new MpvSyncPlayer(ipc, { holdUserUnpause: () => groupState?.State !== 'Playing' });
+        let joinedNotified = false;
+        const player = new MpvSyncPlayer(ipc, {
+            holdUserUnpause: () => groupState?.State !== 'Playing',
+            holdUserActions: () => !joinedNotified && !groupState,
+            onHeldAction: a => {
+                notify(t('osd.joining_still'));
+                log.debug('user action before joining', a);
+            }
+        });
         await player.init();
         const loader = new MpvMediaLoader(ipc, player, {
             localFile: opts.file,
@@ -138,7 +146,6 @@ export async function runSession(core: SharedCore, opts: RunOptions): Promise<nu
         let ownSource: MemberSourceStatus | null = null;
         let lastDiff: number | null = null;
         let manualOffsetMs = 0;
-        let joinedNotified = false;
         offs.push(
             attachOsd(s, { notify, selfSessionId: selfId }),
             s.on('state', st => { groupState = st; }),
@@ -154,13 +161,6 @@ export async function runSession(core: SharedCore, opts: RunOptions): Promise<nu
                 }
             }),
             player.onUserAction((a: UserAction) => {
-                // mpv arranca sin pausa, así que suelta un «unpause» antes de que el grupo
-                // conteste; mandarlo entonces es un 403 garantizado y asusta sin motivo.
-                if (!joinedNotified && !groupState) {
-                    notify(t('osd.joining_still'));
-                    log.debug('user action before joining', a);
-                    return;
-                }
                 const req = a.type === 'pause' ? s.requestPause()
                     : a.type === 'unpause' ? s.requestUnpause()
                         : s.requestSeek(localToContentMs(a.positionMs, ownSource));

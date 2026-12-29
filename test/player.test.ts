@@ -3,17 +3,21 @@ import { test } from 'node:test';
 import { MpvSyncPlayer, type UserAction } from '../src/mpv/MpvSyncPlayer.ts';
 import { FakeClock, FakeMpv, tick } from './helpers.ts';
 
-async function setup(opts: { hold?: () => boolean } = {}) {
+async function setup(opts: { hold?: () => boolean; holdActions?: () => boolean } = {}) {
     const mpv = new FakeMpv();
     const clock = new FakeClock();
-    const player = new MpvSyncPlayer(mpv, { now: clock.now, echoWindowMs: 1500, holdUserUnpause: opts.hold, seekTimeoutMs: 200 });
+    const held: UserAction[] = [];
+    const player = new MpvSyncPlayer(mpv, {
+        now: clock.now, echoWindowMs: 1500, holdUserUnpause: opts.hold, seekTimeoutMs: 200,
+        holdUserActions: opts.holdActions, onHeldAction: a => held.push(a)
+    });
     await player.init();
     await tick();
     const actions: UserAction[] = [];
     const events: string[] = [];
     player.onUserAction(a => actions.push(a));
     for (const e of ['playing', 'pause', 'seeked', 'waiting', 'ended'] as const) player.on(e, () => events.push(e));
-    return { mpv, clock, player, actions, events };
+    return { mpv, clock, player, actions, held, events };
 }
 
 test('programmatic play/pause are not reported as user actions', async () => {
@@ -168,4 +172,34 @@ test('a seek while playing ends with playing after seeked (clears buffering repo
     await player.seek(3000);
     await tick();
     assert.deepEqual(events, ['waiting', 'seeked', 'playing']);
+});
+
+/*
+ * Lo que le pasó a alguien al entrar: mpv arranca sin pausa, soltó su «unpause» mientras la
+ * unión seguía en camino y el servidor contestó «403 Forbidden for /SyncPlay/Unpause», que es
+ * exactamente lo que debe contestar a quien aún no está en ningún grupo.
+ */
+test('nothing is asked of a group that has not answered yet', async () => {
+    let inGroup = false;
+    const { mpv, actions, held } = await setup({ holdActions: () => !inGroup });
+
+    mpv.set('pause', false); // mpv arrancando, nadie ha tocado nada
+    await tick();
+    assert.deepEqual(actions, [], 'no sale ninguna petición');
+    assert.deepEqual(held, [ { type: 'unpause' } ], 'pero se sabe que alguien quiso algo');
+
+    // El retenido dejó mpv en pausa (eso es lo que hace holdUserUnpause), así que la tecla
+    // siguiente vuelve a ser un «unpause»: lo que importa es que ahora sí sale.
+    inGroup = true;
+    mpv.userTogglePause();
+    await tick();
+    assert.deepEqual(actions, [ { type: 'unpause' } ], 'ya dentro, las teclas vuelven a contar');
+});
+
+test('while the group is still being joined mpv is left paused', async () => {
+    const { mpv, player } = await setup({ hold: () => true, holdActions: () => true });
+    mpv.set('pause', false);
+    await tick(6);
+    assert.equal(player.isPlaying(), false, 'no se queda corriendo por su cuenta');
+    assert.equal(mpv.props.pause, true);
 });

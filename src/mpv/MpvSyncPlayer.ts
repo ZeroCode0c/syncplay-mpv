@@ -19,6 +19,14 @@ export interface MpvSyncPlayerOptions {
     timeupdateIntervalMs?: number;
     /** Whether to revert a local unpause until the group starts playback (default: always). */
     holdUserUnpause?: () => boolean;
+    /**
+     * Whether what somebody does in mpv is nobody's business yet (default: never). mpv starts
+     * unpaused, so it reports an unpause while the group is still being joined; asking a group
+     * that has not answered gets a 403, which is correct of the server and alarming to read.
+     */
+    holdUserActions?: () => boolean;
+    /** Called instead, so whoever is watching can be told why their key did nothing. */
+    onHeldAction?(action: UserAction): void;
 }
 
 interface Expectation<T> { value: T; until: number }
@@ -60,6 +68,8 @@ export class MpvSyncPlayer implements SyncPlayer {
     private readonly seekTimeoutMs: number;
     private readonly timeupdateIntervalMs: number;
     private readonly holdUserUnpause: () => boolean;
+    private readonly holdUserActions: () => boolean;
+    private readonly onHeldAction: (action: UserAction) => void;
 
     private readonly ipc: MpvIpc;
 
@@ -71,6 +81,8 @@ export class MpvSyncPlayer implements SyncPlayer {
         this.seekTimeoutMs = opts.seekTimeoutMs ?? 5000;
         this.timeupdateIntervalMs = opts.timeupdateIntervalMs ?? 250;
         this.holdUserUnpause = opts.holdUserUnpause ?? (() => true);
+        this.holdUserActions = opts.holdUserActions ?? (() => false);
+        this.onHeldAction = opts.onHeldAction ?? (() => {});
     }
 
     async init(): Promise<void> {
@@ -189,6 +201,10 @@ export class MpvSyncPlayer implements SyncPlayer {
     }
 
     private user(action: UserAction): void {
+        if (this.holdUserActions()) {
+            this.onHeldAction(action);
+            return;
+        }
         for (const cb of [...this.userListeners]) cb(action);
     }
 
