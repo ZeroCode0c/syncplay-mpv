@@ -12,6 +12,11 @@ export interface Config {
     deviceId?: string;
     lang?: string;
     lastGroupId?: string;
+    /**
+     * Where your own copies live, as a starting point for the file dialog when the server has no
+     * copy of what the group is watching. Overridden by SYNCPLAY_MPV_MEDIA_DIR.
+     */
+    mediaDir?: string;
 }
 
 export function configDir(env: NodeJS.ProcessEnv = process.env): string {

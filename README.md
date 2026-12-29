@@ -112,6 +112,10 @@ business knowing, so the client asks at startup — in **your desktop's own file
 the path the server keeps that item at, so the usual answer is one click and any other copy is a
 click away. Cancelling means no local copy: the server streams it.
 
+It opens where there is most chance of the file being: on the very copy the server keeps, so
+accepting is one click; failing that in your own media folder, set as `mediaDir` in the config or
+`SYNCPLAY_MPV_MEDIA_DIR` in the environment; failing that, wherever the dialog opens on its own.
+
 The dialog is whichever of `zenity`, `qarma`, `kdialog` or `yad` is installed, which is how mpv's
 own scripts do this; mpv has no file dialog of its own. With no desktop to put a window on (over
 SSH, say) it asks on the terminal instead:
@@ -153,6 +157,7 @@ mpv  <── JSON IPC ──>  MpvSyncPlayer / MpvMediaLoader  ──>  HybridSy
 | `SYNCPLAY_MPV_LANG` | Interface language for this run (`en`, `es`). |
 | `SYNCPLAY_MPV_PASSWORD` | Password for `login` (skips the prompt). |
 | `SYNCPLAY_MPV_BIN` | mpv binary (same as `--mpv`). |
+| `SYNCPLAY_MPV_MEDIA_DIR` | Where your own copies live: the file dialog opens here when the server has no copy (same as `mediaDir` in the config). |
 | `SYNCPLAY_MPV_FFMPEG`, `SYNCPLAY_MPV_FFPROBE` | ffmpeg / ffprobe binaries. |
 | `SYNCPLAY_SHARED_DIR` | Build only: location of the shared core. |
 | `SYNCPLAY_MPV_IT` | Tests only: `1` runs the integration test. |

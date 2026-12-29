@@ -28,6 +28,8 @@ const MAX_TRIES = 3;
 
 export interface ChooseFileOptions {
     itemId?: string;
+    /** Where this person keeps their own copies: the dialog's second choice of folder. */
+    mediaDir?: string;
     /** Already decided on the command line: nothing to ask. */
     file?: string;
     /** Is there a terminal to type into? Only the fallback needs one; a dialog does not. */
@@ -44,7 +46,7 @@ export async function chooseFile(opts: ChooseFileOptions, deps: ChooseFileDeps):
     const suggestion = opts.itemId ? await deps.suggest(opts.itemId).catch(() => null) : null;
 
     const pick = deps.pick ?? ((title, start) => pickFileWithDialog(title, start));
-    const picked = await pick(t('choose.dialog_title'), suggestion).catch(() => NO_DIALOG);
+    const picked = await pick(t('choose.dialog_title'), startAt(opts, suggestion, deps)).catch(() => NO_DIALOG);
     if (picked !== NO_DIALOG) {
         // Cancelling is an answer: no local copy, so the server streams it. Said in the title.
         if (picked === null) deps.write(`${t('choose.cancelled')}\n`);
@@ -67,5 +69,18 @@ export async function chooseFile(opts: ChooseFileOptions, deps: ChooseFileDeps):
     }
     // Out of tries: the stream always works, and the group is better joined than not.
     deps.write(`${t('choose.giving_up')}\n`);
+    return null;
+}
+
+/**
+ * Where the dialog opens, best first: the very file the server keeps, so accepting is one click;
+ * failing that the folder this person keeps their own copies in; failing that, wherever the
+ * dialog would open on its own. A folder is handed over with a trailing slash, which is what
+ * tells these dialogs to open *inside* it rather than to select it.
+ */
+function startAt(opts: ChooseFileOptions, suggestion: string | null, deps: ChooseFileDeps): string | null {
+    if (suggestion) return suggestion;
+    const mine = opts.mediaDir?.trim();
+    if (mine && deps.exists(mine)) return mine.endsWith('/') ? mine : `${mine}/`;
     return null;
 }

@@ -115,6 +115,11 @@ archivos de tu escritorio**, abierto en la ruta donde el servidor guarda ese con
 que lo normal es un clic y cualquier otra copia está a otro clic. Cancelar significa que no hay
 copia local: lo transmite el servidor.
 
+Se abre donde más probable es que esté el archivo: en la copia misma que guarda el servidor, de
+modo que aceptar es un clic; si no la hay, en tu carpeta de medios, que se indica con `mediaDir`
+en la configuración o con `SYNCPLAY_MPV_MEDIA_DIR` en el entorno; y si tampoco, donde el diálogo
+se abra por su cuenta.
+
 El diálogo es el primero que haya instalado de `zenity`, `qarma`, `kdialog` o `yad`, que es como
 lo hacen los propios scripts de mpv; mpv no trae diálogo de archivos. Si no hay escritorio donde
 poner una ventana (por SSH, por ejemplo), pregunta en la terminal:
@@ -157,6 +162,7 @@ mpv  <── IPC JSON ──>  MpvSyncPlayer / MpvMediaLoader  ──>  HybridSy
 | `SYNCPLAY_MPV_LANG` | Idioma de la interfaz para esta ejecución (`en`, `es`). |
 | `SYNCPLAY_MPV_PASSWORD` | Contraseña para `login` (evita la pregunta). |
 | `SYNCPLAY_MPV_BIN` | Binario de mpv (igual que `--mpv`). |
+| `SYNCPLAY_MPV_MEDIA_DIR` | Dónde guardas tus copias: el diálogo de archivos se abre aquí cuando el servidor no tiene copia (igual que `mediaDir` en la configuración). |
 | `SYNCPLAY_MPV_FFMPEG`, `SYNCPLAY_MPV_FFPROBE` | Binarios de ffmpeg / ffprobe. |
 | `SYNCPLAY_SHARED_DIR` | Solo al compilar: ubicación del núcleo compartido. |
 | `SYNCPLAY_MPV_IT` | Solo en pruebas: `1` ejecuta la prueba de integración. |

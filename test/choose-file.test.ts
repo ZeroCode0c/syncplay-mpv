@@ -27,14 +27,19 @@ function deps(answers: string[], here: string[] = []) {
 }
 
 /** The desktop path: a dialog that answers with whatever it is told to. */
-function dialogDeps(answer: string | null | typeof NO_DIALOG, here: string[] = []) {
+function dialogDeps(
+    answer: string | null | typeof NO_DIALOG,
+    here: string[] = [],
+    // What the server says about the item, apart from what merely exists on this machine.
+    suggestion: string | null = here[0] ?? null
+) {
     const opened: Array<{ title: string; suggestion: string | null }> = [];
     const asked: string[] = [];
     const written: string[] = [];
     return {
         opened, asked, written,
         d: {
-            suggest: async () => here[0] ?? null,
+            suggest: async () => suggestion,
             ask: async (q: string) => { asked.push(q); return null; },
             exists: (p: string) => here.includes(p),
             write: (s: string) => written.push(s),
@@ -128,4 +133,30 @@ test('a file given on the command line opens no dialog at all', async () => {
     const { d, opened } = dialogDeps('/unexpected.mkv', [ '/library/ep1.mkv' ]);
     assert.equal(await chooseFile({ file: '/given.mkv', itemId: 'i', interactive: true }, d), '/given.mkv');
     assert.equal(opened.length, 0);
+});
+
+test('the dialog opens on the server\'s own copy when there is one', async () => {
+    const { d, opened } = dialogDeps('/mine/ep1.mkv', [ '/library/ep1.mkv', '/media' ]);
+    await chooseFile({ itemId: 'i', mediaDir: '/media', interactive: true }, d);
+    // The very file, not its folder: accepting is then one click.
+    assert.equal(opened[0]!.suggestion, '/library/ep1.mkv');
+});
+
+test('with no copy on the server it opens in your own folder', async () => {
+    const { d, opened } = dialogDeps('/mine/ep1.mkv', [ '/media' ], null);
+    await chooseFile({ itemId: 'i', mediaDir: '/media', interactive: true }, d);
+    // The trailing slash is what opens the folder instead of selecting it.
+    assert.equal(opened[0]!.suggestion, '/media/');
+});
+
+test('a folder that is not there is not offered either', async () => {
+    const { d, opened } = dialogDeps('/mine/ep1.mkv', [], null);
+    await chooseFile({ itemId: 'i', mediaDir: '/gone', interactive: true }, d);
+    assert.equal(opened[0]!.suggestion, null);
+});
+
+test('with nothing to go on the dialog opens wherever it likes', async () => {
+    const { d, opened } = dialogDeps('/mine/ep1.mkv', [], null);
+    await chooseFile({ itemId: 'i', interactive: true }, d);
+    assert.equal(opened[0]!.suggestion, null);
 });

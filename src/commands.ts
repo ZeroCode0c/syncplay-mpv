@@ -199,7 +199,8 @@ async function dispatch(args: ParsedArgs, deps: CliDeps, env: NodeJS.ProcessEnv,
             const { server, token } = requireLogin(cfg);
             const deviceId = await ensureDeviceId(env);
             const file = args.cmd === 'join-group'
-                ? await askForFile(args.file, args.itemId, server, token, device(deviceId, false), cfg.userId, interactiveHere(deps), err)
+                ? await askForFile(args.file, args.itemId, server, token, device(deviceId, false), cfg.userId,
+                    interactiveHere(deps), err, mediaDirOf(cfg, env))
                 : args.file;
             return runSession(deps.core, {
                 baseUrl: server, token, userName: cfg.userName, device: device(deviceId, false), file, guest: false,
@@ -241,7 +242,8 @@ async function dispatch(args: ParsedArgs, deps: CliDeps, env: NodeJS.ProcessEnv,
                 ? `${t('join.handed_over', { name: redeemed.UserName })}\n`
                 : `${t('join.redeemed', { name: redeemed.UserName, expires: redeemed.ExpiresAt })}\n`);
             const guestFile = await askForFile(
-                args.file, args.itemId, baseUrl, redeemed.AccessToken, dev, redeemed.UserId, interactiveHere(deps), err);
+                args.file, args.itemId, baseUrl, redeemed.AccessToken, dev, redeemed.UserId,
+                interactiveHere(deps), err, mediaDirOf(await loadConfig(env), env));
             return runSession(deps.core, {
                 baseUrl, token: redeemed.AccessToken, userName: redeemed.UserName, device: dev, file: guestFile, guest: true,
                 mpvArgs: g.mpvArgs, mpvBin: g.mpvBin ?? env.SYNCPLAY_MPV_BIN, verbose: g.verbose,
@@ -252,6 +254,11 @@ async function dispatch(args: ParsedArgs, deps: CliDeps, env: NodeJS.ProcessEnv,
             });
         }
     }
+}
+
+/** Where this person keeps their own copies; the environment wins over the saved config. */
+function mediaDirOf(cfg: Config, env: NodeJS.ProcessEnv): string | undefined {
+    return env.SYNCPLAY_MPV_MEDIA_DIR?.trim() || cfg.mediaDir;
 }
 
 /** Is there somebody at the keyboard to answer? */
@@ -265,9 +272,10 @@ function interactiveHere(deps: CliDeps): boolean {
  */
 async function askForFile(
     given: string | undefined, itemId: string | undefined, baseUrl: string, token: string,
-    dev: DeviceInfo, userId: string | undefined, interactive: boolean, err: (s: string) => void
+    dev: DeviceInfo, userId: string | undefined, interactive: boolean, err: (s: string) => void,
+    mediaDir?: string
 ): Promise<string | undefined> {
-    const chosen = await chooseFile({ file: given, itemId, interactive }, {
+    const chosen = await chooseFile({ file: given, itemId, interactive, mediaDir }, {
         suggest: async id => {
             const item = await new JellyfinApi(baseUrl, dev, token).getItem(id, userId);
             const path = item.Path ?? item.MediaSources?.[0]?.Path;

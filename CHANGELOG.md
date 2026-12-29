@@ -13,7 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   watching with no credentials typed into it — the invite redeems into a session for that same
   user's own account. The client then asks which copy to play in the desktop's own file dialog
   (`zenity`, `qarma`, `kdialog` or `yad`, as mpv's own scripts do), opened on the path the server
-  keeps that item at; cancelling streams from the server, and with no desktop it asks on the
+  keeps that item at — or, when the server has no copy, in the folder given by `mediaDir` /
+  `SYNCPLAY_MPV_MEDIA_DIR`. Cancelling streams from the server, and with no desktop it asks on the
   terminal instead.
   `scripts/install-url-handler.sh` registers the scheme with the desktop and installs
   `syncplay-mpv-open`, which opens a terminal that exists on this machine (a `Terminal=true`
